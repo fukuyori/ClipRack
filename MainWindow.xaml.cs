@@ -38,6 +38,7 @@ public partial class MainWindow : Window
     private ContextMenu? openHistoryMenu;
 
     public string ConfiguredHotkey => settings.ActivationHotkey;
+    public bool NormalizeClipboardNewlines => settings.NormalizeClipboardNewlines;
     public bool PreferCaretForWindowPlacement => settings.WindowPlacement != "Mouse";
 
     public MainWindow()
@@ -137,6 +138,42 @@ public partial class MainWindow : Window
     }
 
     private async void RefreshHistory_Click(object sender, RoutedEventArgs e) => await RefreshHistoryAsync(fullReload: true);
+
+    private async void ClearHistory_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            if (!WinClipboard.ClearHistory())
+            {
+                HistoryStatus.Text = LocalizationManager.T("HistoryClearFailed");
+                return;
+            }
+            await RefreshHistoryAsync();
+            FooterStatus.Text = LocalizationManager.T("HistoryCleared");
+        }
+        catch (Exception ex)
+        {
+            HistoryStatus.Text = LocalizationManager.Format("HistoryClearError", ex.Message);
+        }
+    }
+
+    private async Task DeleteHistoryEntryAsync(HistoryEntry entry)
+    {
+        try
+        {
+            if (!WinClipboard.DeleteItemFromHistory(entry.Item))
+            {
+                HistoryStatus.Text = LocalizationManager.T("HistoryDeleteFailed");
+                return;
+            }
+            await RefreshHistoryAsync();
+            FooterStatus.Text = LocalizationManager.T("HistoryDeleted");
+        }
+        catch (Exception ex)
+        {
+            HistoryStatus.Text = LocalizationManager.Format("HistoryDeleteError", ex.Message);
+        }
+    }
 
     private async void MainTabs_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
@@ -341,6 +378,32 @@ public partial class MainWindow : Window
         {
             AddPasteMenuItem(contextMenu, entry, "Paste", keepFormatting: true);
         }
+        contextMenu.Items.Add(new Separator());
+
+        var editItem = new MenuItem { Header = LocalizationManager.T("TextEditing"), IsEnabled = entry.Text is not null };
+        editItem.Click += (_, _) =>
+        {
+            if (entry.Text is not { } text) return;
+            TextEditor.Text = text;
+            EditStatus.Text = LocalizationManager.Format("LoadedHistory", entry.Timestamp.LocalDateTime.ToString("G"));
+            MainTabs.SelectedItem = TextEditingTab;
+            TextEditor.Focus();
+        };
+        contextMenu.Items.Add(editItem);
+        var translateItem = new MenuItem { Header = LocalizationManager.T("Translation"), IsEnabled = entry.Text is not null };
+        translateItem.Click += (_, _) =>
+        {
+            if (entry.Text is not { } text) return;
+            TranslationSource.Text = text;
+            TranslationResult.Clear();
+            TranslationStatus.Text = LocalizationManager.T("TranslationLoaded");
+            MainTabs.SelectedItem = TranslationTab;
+            TranslationSource.Focus();
+        };
+        contextMenu.Items.Add(translateItem);
+        var deleteItem = new MenuItem { Header = LocalizationManager.T("Delete") };
+        deleteItem.Click += async (_, _) => await DeleteHistoryEntryAsync(entry);
+        contextMenu.Items.Add(deleteItem);
         contextMenu.Items.Add(new Separator());
 
         var savedMacros = settingsStore.LoadMacros();
@@ -733,7 +796,8 @@ public partial class MainWindow : Window
             Theme = (ThemeSetting.SelectedItem as ComboBoxItem)?.Tag?.ToString() ?? "System",
             UiLanguage = (LanguageSetting.SelectedItem as ComboBoxItem)?.Tag?.ToString() ?? "System",
             ActivationHotkey = HotkeySetting.Text.Trim(),
-            WindowPlacement = (DisplayPositionSetting.SelectedItem as ComboBoxItem)?.Tag?.ToString() ?? "Caret"
+            WindowPlacement = (DisplayPositionSetting.SelectedItem as ComboBoxItem)?.Tag?.ToString() ?? "Caret",
+            NormalizeClipboardNewlines = NormalizeClipboardNewlinesSetting.IsChecked == true
         };
         try
         {
@@ -768,6 +832,7 @@ public partial class MainWindow : Window
         SourceLanguageSetting.Text = settings.SourceLanguage == "自動判定" ? LocalizationManager.T("SourceAuto") : settings.SourceLanguage;
         TargetLanguageSetting.Text = settings.TargetLanguage;
         AutoStartSetting.IsChecked = startupRegistration.IsEnabled();
+        NormalizeClipboardNewlinesSetting.IsChecked = settings.NormalizeClipboardNewlines;
         HotkeySetting.Text = settings.ActivationHotkey;
         DisplayPositionSetting.SelectedIndex = settings.WindowPlacement == "Mouse" ? 1 : 0;
         ThemeSetting.SelectedIndex = settings.Theme switch { "Light" => 1, "Dark" => 2, _ => 0 };

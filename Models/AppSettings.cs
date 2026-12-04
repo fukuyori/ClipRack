@@ -10,4 +10,5 @@ public sealed class AppSettings
     public string WindowPlacement { get; set; } = "Caret";
     public string Theme { get; set; } = "System";
     public string UiLanguage { get; set; } = "System";
+    public bool NormalizeClipboardNewlines { get; set; } = true;
 }

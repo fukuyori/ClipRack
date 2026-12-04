@@ -24,6 +24,8 @@
                     </Grid.RowDefinitions>
                     <DockPanel Margin="0,0,0,10">
                         <Button Content="{DynamicResource Text.RefreshHistory}" Click="RefreshHistory_Click" Padding="12,6" />
+                        <Button Content="{DynamicResource Text.ClearHistory}" Click="ClearHistory_Click" Padding="12,6" Margin="8,0,0,0"
+                                ToolTip="{DynamicResource Text.ClearHistoryTip}" />
                         <TextBlock x:Name="HistoryStatus" Margin="12,6,0,0" VerticalAlignment="Center" TextWrapping="Wrap" />
                     </DockPanel>
                     <ListBox x:Name="HistoryList" Grid.Row="1" SelectionChanged="HistoryList_SelectionChanged"
@@ -104,7 +106,7 @@
                     </ListBox>
                 </Grid>
             </TabItem>
-            <TabItem Header="{DynamicResource Text.TextEditing}">
+            <TabItem x:Name="TextEditingTab" Header="{DynamicResource Text.TextEditing}">
                 <Grid Margin="12">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
@@ -220,7 +222,7 @@
                                Text="{DynamicResource Text.MacroTabHelp}" />
                 </Grid>
             </TabItem>
-            <TabItem Header="{DynamicResource Text.Translation}">
+            <TabItem x:Name="TranslationTab" Header="{DynamicResource Text.Translation}">
                 <Grid Margin="12">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
@@ -295,7 +297,10 @@
                     <TextBox x:Name="SourceLanguageSetting" Grid.Row="8" Grid.Column="1" Margin="0,0,0,8" />
                     <TextBlock Grid.Row="9" Text="{DynamicResource Text.TargetLanguage}" VerticalAlignment="Center" />
                     <TextBox x:Name="TargetLanguageSetting" Grid.Row="9" Grid.Column="1" Margin="0,0,0,8" />
-                    <Button Grid.Row="10" Grid.Column="1" Content="{DynamicResource Text.SaveSettings}" Click="SaveSettings_Click" HorizontalAlignment="Left" Padding="14,7" />
+                    <StackPanel Grid.Row="10" Grid.ColumnSpan="2">
+                        <CheckBox x:Name="NormalizeClipboardNewlinesSetting" Content="{DynamicResource Text.NormalizeClipboardNewlines}" Margin="0,4,0,12" />
+                        <Button Content="{DynamicResource Text.SaveSettings}" Click="SaveSettings_Click" HorizontalAlignment="Left" Padding="14,7" />
+                    </StackPanel>
                 </Grid>
             </TabItem>
         </TabControl>

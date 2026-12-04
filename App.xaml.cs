@@ -56,7 +56,8 @@ public partial class App : Application
 
             try
             {
-                clipboardTextAutoNormalizer = new ClipboardTextAutoNormalizer(window, window.ReportClipboardNormalizerStatus);
+                clipboardTextAutoNormalizer = new ClipboardTextAutoNormalizer(window, window.ReportClipboardNormalizerStatus,
+                    () => window.NormalizeClipboardNewlines);
                 clipboardTextAutoNormalizer.Start();
             }
             catch (Exception ex)

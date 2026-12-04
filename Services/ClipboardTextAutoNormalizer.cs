@@ -25,6 +25,7 @@ public sealed class ClipboardTextAutoNormalizer : IDisposable
 
     private readonly Window window;
     private readonly Action<string> reportStatus;
+    private readonly Func<bool> isEnabled;
     private HwndSource? source;
     private IntPtr listenerWindowHandle;
     private uint? pendingSequenceNumber;
@@ -32,10 +33,11 @@ public sealed class ClipboardTextAutoNormalizer : IDisposable
     private bool isProcessing;
     private bool isDisposed;
 
-    public ClipboardTextAutoNormalizer(Window window, Action<string> reportStatus)
+    public ClipboardTextAutoNormalizer(Window window, Action<string> reportStatus, Func<bool> isEnabled)
     {
         this.window = window;
         this.reportStatus = reportStatus;
+        this.isEnabled = isEnabled;
     }
 
     public void Start()
@@ -75,7 +77,7 @@ public sealed class ClipboardTextAutoNormalizer : IDisposable
 
     private void QueueNormalization(uint sequenceNumber)
     {
-        if (isDisposed || sequenceNumber == 0) return;
+        if (isDisposed || !isEnabled() || sequenceNumber == 0) return;
 
         // Keep the newest update if another application changes the clipboard while text is read.
         pendingSequenceNumber = sequenceNumber;
@@ -111,7 +113,7 @@ public sealed class ClipboardTextAutoNormalizer : IDisposable
         var updateTime = DateTimeOffset.Now;
         try
         {
-            if (GetClipboardSequenceNumber() != expectedSequenceNumber) return;
+            if (!isEnabled() || GetClipboardSequenceNumber() != expectedSequenceNumber) return;
 
             var content = WinClipboard.GetContent();
             var formats = content.AvailableFormats.ToArray();
@@ -122,7 +124,7 @@ public sealed class ClipboardTextAutoNormalizer : IDisposable
             }
 
             var text = await content.GetTextAsync();
-            if (GetClipboardSequenceNumber() != expectedSequenceNumber) return;
+            if (!isEnabled() || GetClipboardSequenceNumber() != expectedSequenceNumber) return;
 
             var normalized = TextTransformService.NormalizeNewlines(text, "CRLF");
             if (string.Equals(text, normalized, StringComparison.Ordinal))
